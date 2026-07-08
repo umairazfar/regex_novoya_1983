@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TERMINAL 1983: THE NOVAYA CODE</title>
+    <style>
+        /* --- RETRO CRT GREEN SCREEN THEME --- */
+        :root {
+            --neon-green: #39ff14;
+            --dark-green: #051d05;
+            --terminal-bg: #020a02;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        body {
+            background-color: var(--terminal-bg);
+            color: var(--neon-green);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+            padding: 10px;
+        }
+
+        /* Scanline Overlay for 80s CRT effect */
+        body::before {
+            content: " ";
+            display: block;
+            position: fixed;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 999;
+            background-size: 100% 4px, 6px 100%;
+            pointer-events: none;
+        }
+
+        .crt-monitor {
+            width: 100%;
+            max-width: 620px;
+            height: 94vh;
+            background-color: var(--dark-green);
+            border: 4px solid var(--neon-green);
+            border-radius: 12px;
+            box-shadow: 0 0 20px rgba(57, 255, 20, 0.3);
+            display: flex;
+            flex-direction: column;
+            padding: 15px;
+            position: relative;
+        }
+
+        /* --- SCREEN SECTIONS --- */
+        .header {
+            text-align: center;
+            border-bottom: 2px dashed var(--neon-green);
+            padding-bottom: 8px;
+            font-size: 12px;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .story-box {
+            flex: 1;
+            overflow-y: auto;
+            margin: 12px 0;
+            padding-right: 5px;
+            font-size: 14px;
+            line-height: 1.4;
+            border-bottom: 1px solid rgba(57, 255, 20, 0.3);
+        }
+
+        .story-text {
+            margin-bottom: 12px;
+            white-space: pre-line;
+        }
+
+        .concept-highlight {
+            background: rgba(57, 255, 20, 0.15);
+            border-left: 3px solid var(--neon-green);
+            padding: 8px;
+            margin: 10px 0;
+            font-size: 13px;
+        }
+
+        .intercept-panel {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--neon-green);
+            padding: 10px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+        }
+
+        .panel-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+            opacity: 0.8;
+        }
+
+        .raw-data {
+            letter-spacing: 1px;
+            word-break: break-all;
+            background: #000;
+            padding: 8px;
+            border-radius: 4px;
+        }
+
+        /* Highlights matching characters in real-time */
+        .match {
+            background-color: var(--neon-green);
+            color: #000;
+            font-weight: bold;
+        }
+
+        /* --- USER CONSTRUCT ZONE --- */
+        .terminal-input-row {
+            display: flex;
+            align-items: center;
+            background: #000;
+            border: 1px solid var(--neon-green);
+            padding: 10px;
+            margin-bottom: 15px;
+            font-size: 15px;
+        }
+
+        .prompt-symbol {
+            margin-right: 4px;
+            white-space: nowrap;
+        }
+
+        .cursor {
+            font-weight: bold;
+            animation: blink 1s infinite;
+            margin-left: 2px;
+        }
+
+        #regex-display {
+            letter-spacing: 2px;
+            font-weight: bold;
+            word-break: break-all;
+        }
+
+        /* --- MOBILE-FIRST BLOCK TRAY --- */
+        .controls-title {
+            font-size: 11px;
+            margin-bottom: 6px;
+            text-align: center;
+        }
+
+        .floppy-tray {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 5px;
+        }
+
+        .disk-btn {
+            background: transparent;
+            color: var(--neon-green);
+            border: 1px solid var(--neon-green);
+            padding: 10px 4px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 4px;
+            text-align: center;
+            transition: all 0.2s;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .disk-btn:active {
+            background: var(--neon-green);
+            color: var(--dark-green);
+        }
+
+        .action-row {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 8px;
+            margin-top: 5px;
+        }
+
+        .clear-btn {
+            border: 1px dashed #ff3333;
+            color: #ff3333;
+        }
+        .clear-btn:active { background: #ff3333; color: #000;}
+
+        .execute-btn {
+            background: var(--neon-green);
+            color: #000;
+            border: none;
+            font-weight: bold;
+        }
+        .execute-btn:active { opacity: 0.8; }
+
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--dark-green); }
+        ::-webkit-scrollbar-thumb { background: var(--neon-green); }
+    </style>
+</head>
+<body>
+
+<div class="crt-monitor">
+    <div class="header">DECRYPTOR SYSTEM CONFIG // LEVEL: <span id="lvl-num">INIT</span></div>
+    
+    <div class="story-box" id="story-scroll">
+        <div class="story-text" id="narrative-text">Initializing core...</div>
+        
+        <div class="concept-highlight" id="explanation-block"></div>
+        
+        <div class="intercept-panel" id="data-panel">
+            <div class="panel-label" id="panel-type">Simulation_Data:</div>
+            <div class="raw-data" id="target-data">---</div>
+        </div>
+    </div>
+
+    <div class="terminal-input-row">
+        <span class="prompt-symbol">SYS_PARSE:_></span>
+        <div id="regex-display"></div>
+        <span class="cursor">_</span>
+    </div>
+
+    <div class="controls-title">[ SYNTAX COMMAND MODULES ]</div>
+    <div class="floppy-tray" id="button-grid"></div>
+
+    <div class="action-row">
+        <button class="disk-btn clear-btn" onclick="clearPipeline()">WIPE</button>
+        <button class="disk-btn execute-btn" onclick="evaluateLevel()">EXECUTE COMMAND</button>
+    </div>
+</div>
+
+<script>
+    // --- COMPREHENSIVE 11-STAGE SYLLABUS ---
+    const levels = [
+        {
+            phase: "TRAINING PHASE 1/6: LITERALS",
+            story: "WELCOME TO THE ENCRYPTION COMPASS, OPERATIVE.\n\nBefore you go out into the field, you must pass mainframe telemetry school. Regular Expressions parse text based on structural templates.\n\nLet's start with basic literals. A normal character just checks for an exact match of itself. Isolate the intruder's code stamp 'X'.",
+            explain: "💡 LESSON: Type characters sequentially for exact word matching. To match 'CAT', the pattern is simply 'CAT'.",
+            data: "SYS_NODE_41_X_7892",
+            tokens: ["X", "Y", "SYS", "\\d", "+", "*", ".", "[A-Z]"],
+            solution: "X"
+        },
+        {
+            phase: "TRAINING PHASE 2/6: CLASSES",
+            story: "EXCELLENT. Now let's explore Character Classes.\n\nUsing brackets allows you to match a single slot against a specific set of choices. For example, '[A-Z]' instructs the machine to evaluate that precise index for any uppercase letter from A to Z.\n\nFind the isolated transmission type character marker.",
+            explain: "💡 LESSON: '[A-Z]' acts like a single wildcard card, but it only accepts capital alphabet characters. It will completely ignore numbers and lower-case letters.",
+            data: "SYS_BLOCK_7712_M_SYS_CONF",
+            tokens: ["[A-Z]", "\\d", "M", "7712", "+", "*", ".", "?"],
+            solution: "[A-Z]"
+        },
+        {
+            phase: "TRAINING PHASE 3/6: REPETITION EXTENSION",
+            story: "WHAT IF YOU NEED MULTIPLE LETTERS?\n\nIf you chain two character classes together like '[A-Z][A-Z]', you tell the computer: 'Find exactly two capital letters standing right next to each other.'\n\nIsolate the two-character country code hidden inside this asset file node.",
+            explain: "💡 LESSON: Sequential placement matters. '[A-Z]' is one letter. '[A-Z][A-Z]' matches exactly two letters. '[A-Z][A-Z][A-Z]' matches three.",
+            data: "ID_88472_UK_NODE_77",
+            tokens: ["[A-Z]", "[A-Z]", "\\d", "UK", "+", "*", ".", "?"],
+            solution: "[A-Z][A-Z]"
+        },
+        {
+            phase: "TRAINING PHASE 4/6: THE GREEDY PLUS",
+            story: "Chaining brackets manually becomes impossible if a word has 20 letters. That introduces Quantifiers.\n\nThe plus symbol '+' indicates 'match the preceding element one or more times consecutively.'\n\nCompare this to the previous assignment. Instead of fixed repetition, '[A-Z]+' will grab an entire block of capital letters regardless of whether it's 2 or 50 characters long.",
+            explain: "💡 LESSON: '[A-Z]+' means 'Give me a whole block of letters together.' It keeps matching text greedily until it hits a space, symbol, or number.",
+            data: "REJECTED_STREAM_LOG_8849",
+            tokens: ["[A-Z]", "+", "\\d", "LOG", "*", ".", "?", "_"],
+            solution: "[A-Z]+"
+        },
+        {
+            phase: "TRAINING PHASE 5/6: THE WILDCARD DOT",
+            story: "The period character '.' is the ultimate wildcard token in regular expressions. It matches absolutely any character (letter, number, or symbol) except a new line break.\n\nUse the dot character to catch the single corrupted component tracking bit between the dashes.",
+            explain: "💡 LESSON: Because '.' matches anything, the pattern '-' followed by '.' followed by '-' finds any character sandwiched between two dashes.",
+            data: "SEC-A-77//SEC-%-12//SEC-9-00",
+            tokens: [".", "-", "\\d", "+", "*", "[A-Z]", "SEC", "?"],
+            solution: "-.-"
+        },
+        {
+            phase: "TRAINING PHASE 6/6: THE ASTERISK",
+            story: "FINAL SIMULATION: The Asterisk '*'.\n\nDo not confuse '*' with '+'! While '+' requires at least ONE match, the '*' operator means 'zero or more times'. This means the target pattern is completely optional.\n\nThe pattern 'BA*' means a 'B' followed by any number of 'A' characters—and it will still match if there are no 'A's at all!\n\nTarget the variable verification tags that read 'REV' followed by any number of zeros.",
+            explain: "💡 LESSON: 'REV0+' requires at least one zero. 'REV0*' will match 'REV000', 'REV0', and even just 'REV' with no numbers behind it.",
+            data: "TAG_REV000_CONFIRMED_TAG_REV_EMPTY",
+            tokens: ["REV", "0", "*", "+", ".", "[A-Z]", "_", "?"],
+            solution: "REV0*"
+        },
+        {
+            phase: "LIVE OPERATION // MISSION 1",
+            story: "TRAINING COMPLETE. DEPLOYING TO LIVE ACTIVE TRANSMISSIONS.\n\nAgent, we have intercepted a message out of East Berlin. The sender is masking their data packet signatures.\n\nEvery authentic routing message starts with a literal '#', followed by exactly two uppercase characters, followed by an arbitrary sequence of numeric system digits.\n\nParse out only the valid data routes.",
+            explain: "💡 OBJECTIVE: Combine a literal token, a double character class requirement, and a quantitative number lookup to cleanly lock onto the data targets.",
+            data: "ROUTE_INVALID:#A992 ROUTE_VALID:#DE882190 STREAM:#Z",
+            tokens: ["#", "[A-Z]", "[A-Z]", "\\d", "+", "*", ".", "?"],
+            solution: "#[A-Z][A-Z]\\d+"
+        },
+        {
+            phase: "LIVE OPERATION // MISSION 2",
+            story: "THE TARGET HAS CHANGED CODES.\n\nOur target shifted frequency parameters. They are now stamping log actions with variable-length tracking words (all uppercase), followed immediately by a single wildcard symbol, and closing out with a trailing number.\n\nIsolate these system state packets from the telemetry debris.",
+            data: "SYSTEM_ABORT%5_STATUS RUN&2_STATE WAIT!9_KILL",
+            tokens: ["[A-Z]", "+", ".", "\\d", "*", "_", "SYSTEM", "?"],
+            solution: "[A-Z]+.\\d"
+        },
+        {
+            phase: "LIVE OPERATION // MISSION 3",
+            story: "MICROFILM SECURITY LEAK ANOMALY.\n\nAn enemy asset is trying to upload document numbers to an offsite relay. Our systems show the file IDs look like a letter classification code, followed by a dash '-', followed by a number stream.\n\nHowever, some high-tier files don't have classification letters at all; they just start directly with the dash. Extract both variants using the optional zero-or-more quantifier.",
+            data: "LOG: FILE_X-9928 ACCESSED_FILE_-1102 ERROR_-9",
+            tokens: ["[A-Z]", "*", "-", "\\d", "+", ".", "FILE", "?"],
+            solution: "[A-Z]*-\\d+"
+        },
+        {
+            phase: "LIVE OPERATION // MISSION 4",
+            story: "RADIO FREQUENCY TRIANGULATION.\n\nWe are closing in on the transmitter bunker. We intercepted a grid signature line. We need to extract the coordinate markers.\n\nThe markers are formatted as an uppercase string of letters of any length, an internal dash '-', another uppercase string of letters of any length, and an ending digit.\n\nConstruct the extraction pattern.",
+            data: "LOC: BERLIN-WEST7 FLIGHT-EAST2 AREA-A",
+            tokens: ["[A-Z]", "+", "-", "\\d", "*", ".", "LOC", "?"],
+            solution: "[A-Z]+-[A-Z]+\\d"
+        },
+        {
+            phase: "LIVE OPERATION // MISSION 5",
+            story: "CRITICAL SYSTEM PURGE: THE NOVAYA VAULT.\n\nThis is it, Agent. The mainframe has initiated a self-destruct countdown. To stop the purge sequence, you must isolate the final master key hidden inside this memory heap.\n\nThe override key is uniquely structured: It starts with a literal '$', contains any combination of characters of any format or length inside, and caps off with an ending '$'. Use the wildcard and quantifier mechanics to extract it.",
+            data: "HEAP_0x992_$SYS_RESET_VAL_99180_CRITICAL$_DUMP_001",
+            tokens: ["$", ".", "+", "*", "\\d", "[A-Z]", "_", "SYS"],
+            solution: "$.+$"
+        }
+    ];
+
+    let currentLevelIndex = 0;
+    let activeRegexStr = "";
+
+    function initLevel() {
+        const lvl = levels[currentLevelIndex];
+        document.getElementById("lvl-num").innerText = lvl.phase;
+        document.getElementById("narrative-text").innerText = lvl.story;
+        document.getElementById("explanation-block").innerText = lvl.explain;
+        document.getElementById("target-data").innerText = lvl.data;
+        
+        const panelType = document.getElementById("panel-type");
+        panelType.innerText = currentLevelIndex < 6 ? "simulation_buffer_stream:" : "LIVE_INTERCEPTED_DATA_LINE:";
+        
+        activeRegexStr = "";
+        document.getElementById("regex-display").innerText = "";
+        
+        const tray = document.getElementById("button-grid");
+        tray.innerHTML = "";
+        lvl.tokens.forEach(token => {
+            const btn = document.createElement("button");
+            btn.className = "disk-btn";
+            btn.innerText = token;
+            btn.onclick = () => addToken(token);
+            tray.appendChild(btn);
+        });
+
+        document.getElementById("story-scroll").scrollTop = 0;
+    }
+
+    function addToken(token) {
+        activeRegexStr += token;
+        document.getElementById("regex-display").innerText = activeRegexStr;
+        liveHighlight();
+    }
+
+    function clearPipeline() {
+        activeRegexStr = "";
+        document.getElementById("regex-display").innerText = "";
+        document.getElementById("target-data").innerText = levels[currentLevelIndex].data;
+    }
+
+    function liveHighlight() {
+        const lvl = levels[currentLevelIndex];
+        const dataBox = document.getElementById("target-data");
+        
+        if (!activeRegexStr) {
+            dataBox.innerText = lvl.data;
+            return;
+        }
+
+        try {
+            // Escape literal dollar signs just for inner preview matching engine rendering
+            let escapedStr = activeRegexStr.replace(/\$/g, '\\$');
+            const regex = new RegExp(escapedStr, "g");
+            const highlighted = lvl.data.replace(regex, match => `<span class="match">${match}</span>`);
+            dataBox.innerHTML = highlighted;
+        } catch (e) {
+            // Swallowing mid-build error anomalies
+        }
+    }
+
+    function evaluateLevel() {
+        const lvl = levels[currentLevelIndex];
+        
+        if (activeRegexStr === lvl.solution) {
+            alert("✔ SYSTEMS CRACKED: DATA BLOCK CAPTURED.");
+            currentLevelIndex++;
+            if (currentLevelIndex < levels.length) {
+                initLevel();
+            } else {
+                document.getElementById("lvl-num").innerText = "SUCCESS // TERMINAL CLEAR";
+                document.getElementById("narrative-text").innerText = "MISSION COMPLETED.\n\nYou have fully contained the Novaya core leaks and protected the grid network infrastructure.\n\nYour understanding of regex compilation syntax is flawless.\n\n[ TERMINAL ACCESS SIGNING OFF COLD ]";
+                document.getElementById("explanation-block").innerText = "🎓 CONGRATULATIONS: You mastered Literals, Character Classes, Wildcards, and Quantifiers!";
+                document.getElementById("target-data").innerText = "DECRYPTOR_STATUS: SECURE_100%";
+                document.getElementById("button-grid").innerHTML = "";
+            }
+        } else {
+            alert("❌ LINK DECRYPT ERROR: Target values missing or misaligned. Wiping pipeline buffer.");
+            clearPipeline();
+        }
+    }
+
+    window.onload = initLevel;
+</script>
+
+</body>
+</html>
